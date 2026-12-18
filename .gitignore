@@ -1,0 +1,4 @@
+reset-matcha.ps1
+*.log
+.vscode/
+.idea/
