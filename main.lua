@@ -12,17 +12,17 @@ local W2S     = WorldToScreen
 
 _G.__gw_state = _G.__gw_state or {}
 local S = _G.__gw_state
-if S.enabled == nil then S.enabled = true end
-if S.skel    == nil then S.skel    = true end
-if S.head    == nil then S.head    = true end
-if S.box     == nil then S.box     = true end
-if S.name    == nil then S.name    = true end
-if S.hpBar   == nil then S.hpBar   = true end
-if S.armBar  == nil then S.armBar  = true end
-if S.hitmark == nil then S.hitmark = true end
-if S.dmgNum  == nil then S.dmgNum  = true end
-if S.crossReact == nil then S.crossReact = true end
-if S.hitDir  == nil then S.hitDir  = true end
+if S.enabled == nil then S.enabled = false end
+if S.skel    == nil then S.skel    = false end
+if S.head    == nil then S.head    = false end
+if S.box     == nil then S.box     = false end
+if S.name    == nil then S.name    = false end
+if S.hpBar   == nil then S.hpBar   = false end
+if S.armBar  == nil then S.armBar  = false end
+if S.hitmark == nil then S.hitmark = false end
+if S.dmgNum  == nil then S.dmgNum  = false end
+if S.crossReact == nil then S.crossReact = false end
+if S.hitDir  == nil then S.hitDir  = false end
 if S.chamMode == nil then S.chamMode = "Off" end
 S.chamFill = 0.3
 if S.halo == nil then S.halo = false end
@@ -52,15 +52,15 @@ S.colHitDir = S.colHitDir or {1,0.2,0.2}
 
 _G.__gwaim_state = _G.__gwaim_state or {}
 local A = _G.__gwaim_state
-if A.enabled    == nil then A.enabled    = true end
+if A.enabled    == nil then A.enabled    = false end
 if A.part       == nil then A.part       = "Head" end
 if A.targets    == nil then A.targets    = "Both" end
-if A.sticky     == nil then A.sticky     = true end
+if A.sticky     == nil then A.sticky     = false end
 if A.losCheck   == nil then A.losCheck   = false end
 if A.smoothness == nil then A.smoothness = 0.35 end
 if A.prediction == nil then A.prediction = 0.10 end
 if A.fov        == nil then A.fov        = 25 end
-if A.fovShow    == nil then A.fovShow    = true end
+if A.fovShow    == nil then A.fovShow    = false end
 if A.fovColor   == nil then A.fovColor   = {1,1,1} end
 if A.fovThick   == nil then A.fovThick   = 1 end
 if A.fovFilled  == nil then A.fovFilled  = false end
@@ -68,7 +68,7 @@ if A.fovOpacity == nil then A.fovOpacity = 0.3 end
 if A.maxDist    == nil then A.maxDist    = 800 end
 if A.hotkeyMode == nil then A.hotkeyMode = "hold" end
 if A.hotkeyKey  == nil then A.hotkeyKey  = "MouseButton2" end
-if A.crossShow  == nil then A.crossShow  = true end
+if A.crossShow  == nil then A.crossShow  = false end
 if A.crossColor == nil then A.crossColor = {0,1,0} end
 if A.crossSize  == nil then A.crossSize  = 8 end
 if A.crossThick == nil then A.crossThick = 1 end
