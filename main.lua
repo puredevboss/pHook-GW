@@ -76,6 +76,14 @@ if A.crossGap   == nil then A.crossGap   = 3 end
 A.toggleOn = false
 A.lockedChar = nil
 
+A.silent = false
+if A.silentPart    == nil then A.silentPart    = "Head" end
+if A.silentFov     == nil then A.silentFov     = 90 end
+if A.silentMode    == nil then A.silentMode    = "Click" end
+if A.silentKey     == nil then A.silentKey     = "MouseButton1" end
+if A.silentTargets == nil then A.silentTargets = "Players" end
+if A.silentMinGap  == nil then A.silentMinGap  = 0.08 end
+
 local function tC(c) return Color3.new(c[1],c[2],c[3]) end
 
 local function hashSeed(m)
@@ -860,6 +868,96 @@ _G.__gwaim_conns.render = RS.RenderStepped:Connect(function()
   pcall(mousemoverel, dx, dy)
 end)
 
+_G.__gwsilent_gen = (_G.__gwsilent_gen or 0) + 1
+local SILENT_GEN = _G.__gwsilent_gen
+local TirArme
+pcall(function()
+  local RSs = game:GetService("ReplicatedStorage")
+  local R = RSs:FindFirstChild("Remotes")
+  TirArme = R and R:FindFirstChild("TirArme")
+end)
+local silentState = { lastFire = 0, numeroTir = math.random(1, 1e6), mouseWas = false }
+
+local function silentPick()
+  local cf = Camera.CFrame
+  local camPos = cf.Position
+  local lookV = cf.LookVector
+  local cosFov = math.cos(math.rad(math.max(1, A.silentFov)))
+  local best, bestDot
+  local function tryC(c)
+    if not c or not c.Parent then return end
+    local hum = c:FindFirstChildOfClass("Humanoid")
+    if not hum or hum.Health <= 0 then return end
+    local hd = c:FindFirstChild("Head")
+    if not hd then return end
+    local to = hd.Position - camPos
+    local d = to.Magnitude
+    if d == 0 or d > (A.maxDist or 800) then return end
+    local dot = lookV:Dot(to / d)
+    if dot < cosFov then return end
+    if not bestDot or dot > bestDot then best, bestDot = c, dot end
+  end
+  if A.silentTargets == "Players" or A.silentTargets == "Both" then
+    for _,p in ipairs(Players:GetPlayers()) do if p ~= LP and p.Character then tryC(p.Character) end end
+  end
+  if A.silentTargets == "Bots" or A.silentTargets == "Both" then
+    local dums = workspace:FindFirstChild("Dummies")
+    if dums then for _,m in ipairs(dums:GetChildren()) do tryC(m) end end
+  end
+  return best
+end
+
+local function silentFire(targetChar)
+  if not TirArme then return end
+  local hbName = A.silentPart or "Head"
+  local hitPart = targetChar:FindFirstChild(hbName) or targetChar:FindFirstChild("Head") or targetChar:FindFirstChild("HumanoidRootPart")
+  if not hitPart then return end
+  local hitPos = hitPart.Position
+  if A.prediction and A.prediction > 0 then
+    local ok, vel = pcall(function() return hitPart.AssemblyLinearVelocity end)
+    if ok and vel then hitPos = hitPos + vel * A.prediction end
+  end
+  local me = LP.Character
+  local myHead = me and me:FindFirstChild("Head")
+  local origin = myHead and myHead.Position or Camera.CFrame.Position
+  local diff = hitPos - origin
+  if diff.Magnitude == 0 then return end
+  local dir = diff.Unit
+  local camOrigin = Camera.CFrame.Position
+  local regard = Camera.CFrame.LookVector
+  silentState.numeroTir = silentState.numeroTir + 1
+  pcall(function()
+    TirArme:FireServer(origin, dir, targetChar, hbName, hitPos, nil, {}, nil, nil, silentState.numeroTir, camOrigin, dir, hitPos, regard)
+  end)
+end
+
+_G.__gwaim_conns.silent = RS.RenderStepped:Connect(function()
+  if _G.__gwsilent_gen ~= SILENT_GEN then
+    pcall(function() _G.__gwaim_conns.silent:Disconnect() end)
+    return
+  end
+  if not A.silent then silentState.mouseWas = false; return end
+  local now = tick()
+  local down
+  if A.silentKey == "MouseButton1" then down = ismouse1pressed()
+  elseif A.silentKey == "MouseButton2" then down = ismouse2pressed()
+  else
+    local kc = Enum.KeyCode[A.silentKey]
+    down = kc and UIS:IsKeyDown(kc) or false
+  end
+  local fireNow = false
+  if A.silentMode == "Click" then
+    if down and not silentState.mouseWas and (now - silentState.lastFire) >= (A.silentMinGap or 0.08) then fireNow = true end
+  else
+    if down and (now - silentState.lastFire) >= (A.silentMinGap or 0.08) then fireNow = true end
+  end
+  silentState.mouseWas = down
+  if fireNow then
+    local t = silentPick()
+    if t then silentFire(t); silentState.lastFire = now end
+  end
+end)
+
 local function c3(t) return Color3.new(t[1],t[2],t[3]) end
 local function fromC3(c) return {c.R, c.G, c.B} end
 local AIM_MODES  = {"hold","toggle","always"}
@@ -895,6 +993,30 @@ UI.AddTab("pHook GW", function(t)
   aim:SliderFloat("aim_smooth","Smoothness",0.05,1.0,A.smoothness,function(v) A.smoothness=v end)
   aim:SliderFloat("aim_pred","Prediction (sec)",0,0.5,A.prediction,function(v) A.prediction=v end)
   aim:SliderInt("aim_dist","Max Distance",100,2000,A.maxDist,function(v) A.maxDist=v end)
+
+  local sa = t:Section("Silent Aim", "Left")
+  sa:Toggle("sa_en","Enabled",A.silent,function(v) A.silent=v end)
+  local SA_PARTS = {"Head","UpperTorso","HumanoidRootPart"}
+  sa:Combo("sa_part","Hitbox",SA_PARTS,function(v)
+    if type(v)=="number" then A.silentPart=SA_PARTS[v+1] or "Head"
+    elseif type(v)=="string" then A.silentPart=v end
+  end)
+  local SA_MODES = {"Click","Auto"}
+  sa:Combo("sa_mode","Mode",SA_MODES,function(v)
+    if type(v)=="number" then A.silentMode=SA_MODES[v+1] or "Click"
+    elseif type(v)=="string" then A.silentMode=v end
+  end)
+  local SA_KEYS = {"MouseButton1","MouseButton2","LeftShift","LeftAlt","E","F","Q","C","X"}
+  sa:Combo("sa_key","Trigger",SA_KEYS,function(v)
+    if type(v)=="number" then A.silentKey=SA_KEYS[v+1] or "MouseButton1"
+    elseif type(v)=="string" then A.silentKey=v end
+  end)
+  sa:Combo("sa_who","Targets",AIM_WHO,function(v)
+    if type(v)=="number" then A.silentTargets=AIM_WHO[v+1] or "Players"
+    elseif type(v)=="string" then A.silentTargets=v end
+  end)
+  sa:SliderInt("sa_fov","FOV (degrees)",1,180,A.silentFov,function(v) A.silentFov=v end)
+  sa:SliderFloat("sa_gap","Min Gap (sec)",0.02,0.5,A.silentMinGap,function(v) A.silentMinGap=v end)
 
   local fv = t:Section("FOV", "Left")
   fv:Toggle("aim_fovShow","Show FOV Circle",A.fovShow,function(v) A.fovShow=v end)
@@ -1001,21 +1123,23 @@ _G.__gw_logo_sub.Visible = true
 
 _G.__gw_logo = _G.__gw_logo_p
 
-_G.__gw_sig = { esp = ESP_GEN, aim = AIM_GEN, src = "https://raw.githubusercontent.com/puredevboss/pHook-GW/main/main.lua" }
+_G.__gw_sig = { esp = ESP_GEN, aim = AIM_GEN, silent = SILENT_GEN, src = "https://raw.githubusercontent.com/puredevboss/pHook-GW/main/main.lua" }
 
 task.spawn(function()
   local sig = _G.__gw_sig
   while _G.__gw_sig == sig do
     task.wait(2)
     if _G.__gw_sig ~= sig then return end
-    local esp_ok   = _G.__gwesp_gen == sig.esp
-    local aim_ok   = _G.__gwaim_gen == sig.aim
-    local pool_ok  = type(_G.__gw_pools) == "table"
-    local logo_ok  = _G.__gw_logo_p ~= nil and _G.__gw_logo_h ~= nil
-    local conns_ok = type(_G.__gwaim_conns) == "table"
-                 and _G.__gwaim_conns.render ~= nil
-                 and _G.__gwaim_conns.hk1    ~= nil
-    if not (esp_ok and aim_ok and pool_ok and logo_ok and conns_ok) then
+    local esp_ok    = _G.__gwesp_gen == sig.esp
+    local aim_ok    = _G.__gwaim_gen == sig.aim
+    local silent_ok = _G.__gwsilent_gen == sig.silent
+    local pool_ok   = type(_G.__gw_pools) == "table"
+    local logo_ok   = _G.__gw_logo_p ~= nil and _G.__gw_logo_h ~= nil
+    local conns_ok  = type(_G.__gwaim_conns) == "table"
+                  and _G.__gwaim_conns.render ~= nil
+                  and _G.__gwaim_conns.hk1    ~= nil
+                  and _G.__gwaim_conns.silent ~= nil
+    if not (esp_ok and aim_ok and silent_ok and pool_ok and logo_ok and conns_ok) then
       warn("[pHook GW] tamper detected — restoring")
       _G.__gw_sig = nil
       pcall(function() loadstring(game:HttpGet(sig.src))() end)
