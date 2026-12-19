@@ -967,7 +967,7 @@ local AIM_HKEYS  = {"MouseButton2","MouseButton1","LeftShift","LeftAlt","E","F",
 
 pcall(function() UI.RemoveTab("pHook GW") end)
 UI.AddTab("pHook GW", function(t)
-  local brand = t:Section("pHook GW v0.7.0 - by puredevboss", "")
+  local brand = t:Section("pHook GW v0.8.0 - by puredevboss", "")
   brand:Text("github.com/puredevboss/pHook-GW")
 
   local aim = t:Section("Aim", "Left")
@@ -994,7 +994,7 @@ UI.AddTab("pHook GW", function(t)
   aim:SliderFloat("aim_pred","Prediction (sec)",0,0.5,A.prediction,function(v) A.prediction=v end)
   aim:SliderInt("aim_dist","Max Distance",100,2000,A.maxDist,function(v) A.maxDist=v end)
 
-  local sa = t:Section("Silent Aim", "Left")
+  local sa = t:Section("Silent Aim (prob doesnt work yet)", "Left")
   sa:Toggle("sa_en","Enabled",A.silent,function(v) A.silent=v end)
   local SA_PARTS = {"Head","UpperTorso","HumanoidRootPart"}
   sa:Combo("sa_part","Hitbox",SA_PARTS,function(v)
