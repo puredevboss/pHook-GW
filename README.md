@@ -17,7 +17,7 @@ Features:
 - Health bars
 - Armor bars
 - Chams
-- Aim
+- Aim (SILENT AIM DOESNT WORK RN)
 - FOV
 - Crosshair
 - Hit markers
